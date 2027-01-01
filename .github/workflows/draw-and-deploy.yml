@@ -2,6 +2,13 @@ name: Draw keymaps & deploy to Pages
 
 on:
   pull_request:
+    paths-ignore:
+      - 'packages/**'
+      - 'examples/**'
+      - 'scripts/check-engine'
+      - 'Cargo.*'
+      - 'rust-toolchain.toml'
+      - '**/*.md'
   push:
     branches: [main]
     paths:

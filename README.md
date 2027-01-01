@@ -41,3 +41,13 @@ Download the firmware artifact from a successful build. Connect one half over US
 ## Typing data
 
 The [portable formats](https://github.com/ky1ejs/keyboards/issues/13), [comparison engine](https://github.com/ky1ejs/keyboards/issues/14), [collector](https://github.com/ky1ejs/keyboards/issues/15) and [dashboard](https://github.com/ky1ejs/keyboards/issues/16) are planned. This repository currently collects no typing data. Keep personal profiles outside the checkout and use synthetic data for public tests.
+
+## Offline analysis
+
+With rustup installed, run `scripts/check-engine` at the repository root. Cargo uses the pinned toolchain and lockfile. To validate an aggregate workload against multiple independent layouts, run
+
+```sh
+cargo run --locked -- examples/workload.json examples/mini.json examples/tornblue.json
+```
+
+See [the v1 formats](examples/README.md). The examples contain synthetic counts and a partial snapshot of TornBlue. No typing is captured.

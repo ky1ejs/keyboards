@@ -5,3 +5,4 @@ settings.local.json
 *.db
 *.db-*
 __pycache__/
+/target/
