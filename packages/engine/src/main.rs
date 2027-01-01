@@ -1,3 +1,4 @@
+mod score;
 use serde::Deserialize;
 use std::{
     collections::{BTreeMap as Map, BTreeSet as Set},
@@ -65,6 +66,28 @@ impl Workload {
                     .ok_or_else(|| format!("too many pairs for {key:?}"))?;
             }
         }
+        // Every token must be reachable from some session start. Otherwise
+        // a detached cycle can make a nonempty layer appear to cost no holds.
+        let mut edges = Map::new();
+        for (a, b, _) in &self.pairs {
+            edges.entry(a).or_insert_with(Vec::new).push(b);
+        }
+        let mut pending: Vec<_> = incoming
+            .iter()
+            .filter(|(_, n)| **n > 0)
+            .map(|(s, _)| s)
+            .collect();
+        let mut reachable = Set::new();
+        while let Some(token) = pending.pop() {
+            if reachable.insert(token) {
+                if let Some(next) = edges.get(token) {
+                    pending.extend(next.iter().copied());
+                }
+            }
+        }
+        if reachable.len() != self.counts.len() {
+            return Err("pair cycle has no session start".into());
+        }
         Ok(())
     }
 }
@@ -127,16 +150,16 @@ fn run() -> Result<()> {
     }
     let work: Workload = read(&args[0])?;
     work.validate()?;
+    let mut reports = Map::new();
     for file in &args[1..] {
         let layout: Layout = read(file)?;
         layout.validate().map_err(|e| format!("{file}: {e}"))?;
-        println!(
-            "{file}: {} positions, {} layers, {} workload tokens",
-            layout.positions.len(),
-            layout.layers.len() + 1,
-            work.counts.len()
-        );
+        reports.insert(file, score::score(&layout, &work));
     }
+    println!(
+        "{}",
+        serde_json::to_string_pretty(&reports).map_err(|e| e.to_string())?
+    );
     Ok(())
 }
 fn main() {
@@ -170,6 +193,10 @@ mod tests {
         let mut w: Workload =
             serde_json::from_str(include_str!("../../../examples/workload.json")).unwrap();
         w.validate().unwrap();
+        let cycle: Workload =
+            serde_json::from_str(r#"{"version":1,"counts":{";":2,"a":1},"pairs":[[";",";",2]]}"#)
+                .unwrap();
+        assert!(cycle.validate().is_err());
         w.pairs[0].2 = 2;
         assert!(w.validate().is_err());
     }
