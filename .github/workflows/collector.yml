@@ -1,0 +1,35 @@
+name: macOS practice collector
+on:
+  pull_request:
+    paths:
+      - 'apps/collector/**'
+      - 'scripts/check-collector'
+      - '.github/workflows/collector.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/collector/**'
+      - 'scripts/check-collector'
+      - '.github/workflows/collector.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  collector:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Install Periphery
+        env:
+          VERSION: 3.9.12-agoodkind.1
+          SHA256: 5ac86b08e6535ab8b6ef7f48b161949f9ce6cd3b3101f71fa233ec0d234e5445
+        run: |
+          asset="periphery-${VERSION}-macos-arm64.zip"
+          curl -fsSL "https://github.com/agoodkind/periphery/releases/download/${VERSION}/$asset" -o "$RUNNER_TEMP/$asset"
+          echo "$SHA256  $RUNNER_TEMP/$asset" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/periphery-$VERSION" >> "$GITHUB_PATH"
+      - name: Test, build and check for dead code
+        run: scripts/check-collector

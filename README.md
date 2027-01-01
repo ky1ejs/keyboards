@@ -4,6 +4,10 @@ Keyboard designs, keymaps and firmware for Kyle's split keyboards.
 
 [Interactive keymaps](https://ky1ejs.github.io/keyboards/) · [Design decisions](decisions/) · [Roadmap](https://github.com/ky1ejs/keyboards/issues)
 
+## macOS practice
+
+The [practice prototype](apps/collector/) exports aggregate counts from a fixed exercise. It starts paused and only accepts matching characters inside its own window. It cannot measure everyday keyboard use.
+
 ## TornBlue
 
 The [TornBlue](https://github.com/rtitmuss/tornblue) has 44 positions. The current layout uses 36 of them across seven layers, with home row modifiers and six thumb keys.

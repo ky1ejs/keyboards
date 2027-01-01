@@ -3,6 +3,8 @@ name: Draw keymaps & deploy to Pages
 on:
   pull_request:
     paths-ignore:
+      - 'apps/collector/**'
+      - 'scripts/check-collector'
       - 'packages/**'
       - 'examples/**'
       - 'scripts/check-engine'
