@@ -17,3 +17,14 @@ Each entry in `layers` maps position IDs to explicit tap tokens. Each named laye
 `counts` maps each nonempty output token to its positive occurrence count. `pairs` contains unique [previous token, next token, positive count] triples for adjacent outputs within sessions. Both counts use unsigned 32-bit integers. For each token the incoming and outgoing totals must each fit its count. Do not count across session breaks. Missing pairs represent breaks. The validator checks these local bounds without reconstructing sequences.
 
 Keep real aggregates private. Even pairs can disclose sensitive text. Use only artificial inputs in this directory.
+
+## Comparison report
+
+Use the command in the [repository README](../README.md). The CLI emits one JSON object keyed by input path. Compare coverage before comparing costs. A layout missing half the workload could look artificially efficient.
+
+- `covered` and `outputs` count routable and total outputs. `unsupported` lists the remaining token counts. Pairs with either endpoint unsupported are excluded from `covered_pairs` and all movement metrics. The validator rejects isolated cycles without a session start.
+- Base taps take priority. For duplicate outputs choose the first available layer trigger in position order, then the smallest position ID in lexical order. Skip chords requiring the same finger to hold and tap. This deterministic policy does not optimize routes.
+- `layer_holds` counts a hold per layered tap minus one per adjacent pair using that same trigger. An unsupported output breaks the run. `finger_presses` includes both output taps and those holds.
+- `same_finger_moves` counts adjacent taps on distinct positions with the same assigned finger. `same_finger_travel_u` sums their straight-line distances in key pitches. This excludes repeated keys, return to home, trigger travel and movement between nonadjacent taps. It estimates one component of movement, not fatigue.
+
+In the synthetic example both boards cover five of six outputs. Mini needs one hold for the semicolon. TornBlue needs two because the closing parenthesis and semicolon use different layers. This example checks the arithmetic and says nothing about real typing frequency.
