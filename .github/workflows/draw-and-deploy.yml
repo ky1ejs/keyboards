@@ -1,9 +1,12 @@
 name: Draw keymaps & deploy to Pages
 
 on:
+  pull_request:
   push:
     branches: [main]
     paths:
+      - "keymaps/**"
+      - "keyboards/**/geometry.json"
       - "config/*.keymap"
       - "config/*.dtsi"
       - "config/*.json"
@@ -14,13 +17,11 @@ on:
 
 # Allow only one concurrent deployment
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
   draw:
@@ -36,6 +37,11 @@ jobs:
       fail_on_error: true
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     needs: draw
     runs-on: ubuntu-latest
     environment:
