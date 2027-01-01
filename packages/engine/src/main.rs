@@ -144,17 +144,29 @@ fn read<T: serde::de::DeserializeOwned>(file: &str) -> Result<T> {
     serde_json::from_slice(&data).map_err(|e| format!("{file}: {e}"))
 }
 fn run() -> Result<()> {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let all: Vec<_> = env::args().skip(1).collect();
+    let html = all.first().is_some_and(|arg| arg == "--html");
+    let args = &all[usize::from(html)..];
     if args.len() < 2 {
-        return Err("usage: keyboards WORKLOAD LAYOUT...".into());
+        return Err("usage: keyboards [--html] WORKLOAD LAYOUT...".into());
     }
     let work: Workload = read(&args[0])?;
     work.validate()?;
     let mut reports = Map::new();
+    let mut boards = Vec::new();
     for file in &args[1..] {
         let layout: Layout = read(file)?;
         layout.validate().map_err(|e| format!("{file}: {e}"))?;
-        reports.insert(file, score::score(&layout, &work));
+        let report = score::score(&layout, &work);
+        if html {
+            boards.push((file.as_str(), layout, report));
+        } else {
+            reports.insert(file, report);
+        }
+    }
+    if html {
+        println!("{}", score::dashboard::render(&boards));
+        return Ok(());
     }
     println!(
         "{}",
