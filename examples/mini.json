@@ -1,0 +1,10 @@
+{"version": 1, "unit": "u", "positions": [
+  {"id": "home", "x": 0, "y": 0, "finger": "LI", "tap": "a", "hold": {"modifier": "Shift"}},
+  {"id": "top", "x": 0, "y": -1, "finger": "LI", "tap": "b"},
+  {"id": "other", "x": 2, "y": 0, "finger": "RI", "tap": ")"},
+  {"id": "thumb", "x": 3, "y": 1, "finger": "RT", "tap": " ", "hold": {"layer": "symbols"}}
+], "layers": {
+  "symbols": {
+    "home": ";"
+  }
+}}

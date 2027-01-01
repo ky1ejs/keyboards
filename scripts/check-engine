@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets -- -D warnings
+cargo test --locked --workspace
+cargo run --locked --quiet -- examples/workload.json examples/mini.json examples/tornblue.json

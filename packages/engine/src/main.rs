@@ -1,0 +1,176 @@
+use serde::Deserialize;
+use std::{
+    collections::{BTreeMap as Map, BTreeSet as Set},
+    env, fs,
+};
+
+type Result<T> = std::result::Result<T, String>;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Workload {
+    version: u8,
+    counts: Map<String, u32>,
+    pairs: Vec<(String, String, u32)>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Layout {
+    version: u8,
+    unit: String,
+    positions: Vec<Position>,
+    layers: Map<String, Map<String, String>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Position {
+    id: String,
+    x: f64,
+    y: f64,
+    finger: String,
+    tap: Option<String>,
+    hold: Option<Hold>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Hold {
+    Layer(String),
+    Modifier(String),
+}
+
+impl Workload {
+    fn validate(&self) -> Result<()> {
+        if self.version != 1
+            || self.counts.is_empty()
+            || self.counts.iter().any(|(s, n)| s.is_empty() || *n == 0)
+        {
+            return Err("expected a v1 workload with positive counts and nonempty tokens".into());
+        }
+        let mut outgoing = self.counts.clone();
+        let mut incoming = self.counts.clone();
+        let mut seen = Set::new();
+        for (a, b, n) in &self.pairs {
+            if *n == 0 || !seen.insert((a, b)) {
+                return Err(format!("invalid or duplicate pair {a:?} → {b:?}"));
+            }
+            for (map, key) in [(&mut outgoing, a), (&mut incoming, b)] {
+                let Some(left) = map.get_mut(key) else {
+                    return Err(format!("unknown token {key:?}"));
+                };
+                *left = left
+                    .checked_sub(*n)
+                    .ok_or_else(|| format!("too many pairs for {key:?}"))?;
+            }
+        }
+        Ok(())
+    }
+}
+impl Layout {
+    fn validate(&self) -> Result<()> {
+        if self.version != 1 || self.unit != "u" || self.positions.is_empty() {
+            return Err("expected a v1 layout with positions in key units (u)".into());
+        }
+        let mut ids = Set::new();
+        let mut triggers = Map::new();
+        for p in &self.positions {
+            if p.id.is_empty()
+                || !ids.insert(&p.id)
+                || !p.x.is_finite()
+                || !p.y.is_finite()
+                || !matches!(
+                    p.finger.as_str(),
+                    "LP" | "LR" | "LM" | "LI" | "LT" | "RT" | "RI" | "RM" | "RR" | "RP"
+                )
+                || p.tap.as_ref().is_some_and(String::is_empty)
+            {
+                return Err(format!("invalid or duplicate position {:?}", p.id));
+            }
+            match &p.hold {
+                Some(Hold::Layer(l))
+                    if l.is_empty()
+                        || !self.layers.contains_key(l)
+                        || triggers.insert(l, &p.id).is_some() =>
+                {
+                    return Err(format!("invalid or repeated layer trigger {l}"));
+                }
+                Some(Hold::Modifier(m)) if m.is_empty() => {
+                    return Err(format!("empty modifier on {}", p.id));
+                }
+                _ => (),
+            }
+        }
+        for (l, bindings) in &self.layers {
+            let Some(trigger) = triggers.get(l) else {
+                return Err(format!("unreachable layer {l}"));
+            };
+            for (id, tap) in bindings {
+                if !ids.contains(id) || *trigger == id || tap.is_empty() {
+                    return Err(format!("invalid binding {l}/{id}"));
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn read<T: serde::de::DeserializeOwned>(file: &str) -> Result<T> {
+    let data = fs::read(file).map_err(|e| format!("{file}: {e}"))?;
+    serde_json::from_slice(&data).map_err(|e| format!("{file}: {e}"))
+}
+fn run() -> Result<()> {
+    let args: Vec<_> = env::args().skip(1).collect();
+    if args.len() < 2 {
+        return Err("usage: keyboards WORKLOAD LAYOUT...".into());
+    }
+    let work: Workload = read(&args[0])?;
+    work.validate()?;
+    for file in &args[1..] {
+        let layout: Layout = read(file)?;
+        layout.validate().map_err(|e| format!("{file}: {e}"))?;
+        println!(
+            "{file}: {} positions, {} layers, {} workload tokens",
+            layout.positions.len(),
+            layout.layers.len() + 1,
+            work.counts.len()
+        );
+    }
+    Ok(())
+}
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("{e}");
+        std::process::exit(1)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn mini() -> Layout {
+        serde_json::from_str(include_str!("../../../examples/mini.json")).unwrap()
+    }
+    #[test]
+    fn bad_references() {
+        let mut l = mini();
+        l.validate().unwrap();
+        l.layers
+            .get_mut("symbols")
+            .unwrap()
+            .insert("thumb".into(), "!".into());
+        assert!(l.validate().is_err());
+        let mut l = mini();
+        l.positions[1].id = "home".into();
+        assert!(l.validate().is_err());
+    }
+    #[test]
+    fn impossible_totals() {
+        let mut w: Workload =
+            serde_json::from_str(include_str!("../../../examples/workload.json")).unwrap();
+        w.validate().unwrap();
+        w.pairs[0].2 = 2;
+        assert!(w.validate().is_err());
+    }
+}
