@@ -2,7 +2,7 @@
 
 Keyboard designs, keymaps and firmware for Kyle's split keyboards.
 
-[Interactive keymaps](https://ky1ejs.github.io/kylejs-zmk-configs/) · [Design decisions](decisions/) · [Roadmap](https://github.com/ky1ejs/kylejs-zmk-configs/issues)
+[Interactive keymaps](https://ky1ejs.github.io/keyboards/) · [Design decisions](decisions/) · [Roadmap](https://github.com/ky1ejs/keyboards/issues)
 
 ## TornBlue
 
@@ -40,4 +40,4 @@ Download the firmware artifact from a successful build. Connect one half over US
 
 ## Typing data
 
-The [portable formats](https://github.com/ky1ejs/kylejs-zmk-configs/issues/13), [comparison engine](https://github.com/ky1ejs/kylejs-zmk-configs/issues/14), [collector](https://github.com/ky1ejs/kylejs-zmk-configs/issues/15) and [dashboard](https://github.com/ky1ejs/kylejs-zmk-configs/issues/16) are planned. This repository currently collects no typing data. Keep personal profiles outside the checkout and use synthetic data for public tests.
+The [portable formats](https://github.com/ky1ejs/keyboards/issues/13), [comparison engine](https://github.com/ky1ejs/keyboards/issues/14), [collector](https://github.com/ky1ejs/keyboards/issues/15) and [dashboard](https://github.com/ky1ejs/keyboards/issues/16) are planned. This repository currently collects no typing data. Keep personal profiles outside the checkout and use synthetic data for public tests.

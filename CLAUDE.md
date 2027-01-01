@@ -30,7 +30,7 @@ To flash: plug in the board via USB, enter bootloader mode (usually double-tap r
 
 ## Keymap visualization (GitHub Pages)
 
-Site URL: https://ky1ejs.github.io/kylejs-zmk-configs/
+Site URL: https://ky1ejs.github.io/keyboards/
 
 The `draw-and-deploy.yml` workflow draws previews on PRs and deploys on a main branch push that changes keymap files, physical layouts, or the visualization config. It:
 
