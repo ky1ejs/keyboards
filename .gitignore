@@ -1,1 +1,7 @@
 settings.local.json
+# Local typing profiles and development databases
+/private/
+*.sqlite*
+*.db
+*.db-*
+__pycache__/
