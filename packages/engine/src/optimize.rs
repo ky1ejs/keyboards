@@ -75,6 +75,8 @@ impl Constraints {
 struct Metrics {
     total: f64,
     layer_holds: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shift: Option<super::ShiftCounts>,
     same_finger_moves: u64,
     same_finger_travel_u: f64,
     finger_presses: Map<String, u64>,
@@ -88,6 +90,7 @@ fn metrics(layout: &Layout, report: Report, weights: &Weights) -> Result<Metrics
     Ok(Metrics {
         total,
         layer_holds: report.layer_holds,
+        shift: report.shift,
         same_finger_moves: report.same_finger_moves,
         same_finger_travel_u: report.same_finger_travel_u,
         finger_presses: report.finger_presses,
@@ -121,9 +124,10 @@ pub(crate) fn rank(
     work: &Workload,
     weights: &Weights,
     constraints: &Constraints,
+    shift: bool,
 ) -> Result<impl Serialize> {
     let (movable, free) = constraints.slots(layout)?;
-    let base = score(layout, work);
+    let base = score(layout, work, shift);
     let unsupported = base.unsupported.clone();
     let mut ranking = Ranking {
         outputs: base.outputs,
@@ -151,7 +155,7 @@ pub(crate) fn rank(
                     .unwrap()
                     .insert(from.1.clone(), other.clone());
             }
-            let report = score(&next, work);
+            let report = score(&next, work, shift);
             if report.unsupported != unsupported || report.covered_pairs != ranking.covered_pairs {
                 continue;
             }
@@ -195,7 +199,7 @@ mod tests {
         let (layout, work, mut rules) = inputs();
         let weights = Weights::default();
         let run = |c: &Constraints| {
-            serde_json::to_value(rank(&layout, &work, &weights, c).unwrap()).unwrap()
+            serde_json::to_value(rank(&layout, &work, &weights, c, false).unwrap()).unwrap()
         };
         let result = run(&rules);
         assert_eq!(result["covered"], 5);

@@ -151,10 +151,12 @@ fn load_weights(path: &str) -> Result<score::effort::Weights> {
 
 fn run() -> Result<()> {
     let all: Vec<_> = env::args().skip(1).collect();
-    let usage = "usage: keyboards [--html | --effort WEIGHTS] WORKLOAD LAYOUT...
-       keyboards --rank CONSTRAINTS WEIGHTS WORKLOAD LAYOUT";
+    let shift = all.first().is_some_and(|arg| arg == "--shift");
+    let all = &all[usize::from(shift)..];
+    let usage = "usage: keyboards [--shift] [--html | --effort WEIGHTS] WORKLOAD LAYOUT...
+       keyboards [--shift] --rank CONSTRAINTS WEIGHTS WORKLOAD LAYOUT";
     if all.first().is_some_and(|a| a == "--rank") {
-        let [_, constraints, weights, work, layout] = all.as_slice() else {
+        let [_, constraints, weights, work, layout] = all else {
             return Err(usage.into());
         };
         let constraints = read(constraints)?;
@@ -163,7 +165,7 @@ fn run() -> Result<()> {
         work.validate()?;
         let layout: Layout = read(layout)?;
         layout.validate()?;
-        let ranking = score::optimize::rank(&layout, &work, &weights, &constraints)?;
+        let ranking = score::optimize::rank(&layout, &work, &weights, &constraints, shift)?;
         println!(
             "{}",
             serde_json::to_string_pretty(&ranking).map_err(|e| e.to_string())?
@@ -174,7 +176,7 @@ fn run() -> Result<()> {
         Some("--effort") if all.len() >= 4 => (&all[2..], false, Some(load_weights(&all[1])?)),
         Some("--html") => (&all[1..], true, None),
         Some(flag) if flag.starts_with("--") => return Err(usage.into()),
-        _ => (&all[..], false, None),
+        _ => (all, false, None),
     };
     if args.len() < 2 {
         return Err(usage.into());
@@ -186,7 +188,7 @@ fn run() -> Result<()> {
     for file in &args[1..] {
         let layout: Layout = read(file)?;
         layout.validate().map_err(|e| format!("{file}: {e}"))?;
-        let report = score::score(&layout, &work);
+        let report = score::score(&layout, &work, shift);
         if html {
             boards.push((file.as_str(), layout, report));
         } else {

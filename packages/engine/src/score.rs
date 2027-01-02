@@ -18,6 +18,8 @@ pub(super) struct Report {
     pairs: u64,
     covered_pairs: u64,
     layer_holds: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    shift: Option<ShiftCounts>,
     finger_presses: Map<String, u64>,
     same_finger_moves: u64,
     same_finger_travel_u: f64,
@@ -57,11 +59,55 @@ fn routes(layout: &Layout) -> Map<&str, Route<'_>> {
     routes
 }
 
-pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
-    let routes = routes(layout);
+#[derive(Default, Serialize)]
+struct ShiftCounts {
+    outputs: u64,
+    holds: u64,
+}
+
+// Only infer a two-key US chord. Layered keys would need a third press and
+// verification of the active modifiers on that layer, which v1 cannot express.
+fn shift_routes<'a>(layout: &'a Layout, work: &'a Workload, routes: &mut Map<&'a str, Route<'a>>) {
+    const PLAIN: &str = "abcdefghijklmnopqrstuvwxyz`1234567890-=[]\\;',./";
+    const SHIFTED: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ~!@#$%^&*()_+{}|:\"<>?";
+    let shifts:Vec<_>=layout.positions.iter().filter(|p|matches!(&p.hold,Some(Hold::Modifier(m)) if matches!(m.as_str(),"LSHFT"|"RSHFT"|"LSHIFT"|"RSHIFT"|"Shift"))).collect();
+    for token in work.counts.keys() {
+        if routes.contains_key(token.as_str()) || token.len() != 1 {
+            continue;
+        }
+        let Some(index) = SHIFTED.find(token) else {
+            continue;
+        };
+        let plain = &PLAIN[index..index + 1];
+        let best = layout
+            .positions
+            .iter()
+            .filter(|key| key.tap.as_deref() == Some(plain))
+            .flat_map(|key| shifts.iter().map(move |&modifier| (key, modifier)))
+            .filter(|(key, modifier)| key.finger != modifier.finger)
+            .min_by_key(|(key, modifier)| {
+                key.finger.as_bytes()[0] == modifier.finger.as_bytes()[0]
+            });
+        if let Some((key, modifier)) = best {
+            routes.insert(
+                token,
+                Route {
+                    key,
+                    trigger: Some(modifier),
+                },
+            );
+        }
+    }
+}
+
+pub(super) fn score(layout: &Layout, work: &Workload, shift: bool) -> Report {
+    let mut routes = routes(layout);
     let mut r = Report::default();
-    // Initially charge one hold per layered output. Adjacent outputs on the
-    // same layer share a hold, even when a run contains more than two taps.
+    if shift {
+        shift_routes(layout, work, &mut routes);
+        r.shift = Some(ShiftCounts::default());
+    }
+    // Consecutive outputs using the same physical trigger can share a hold.
     let mut holds = Map::new();
     for (token, &count) in &work.counts {
         let n = u64::from(count);
@@ -76,6 +122,9 @@ pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
             .entry(route.key.finger.clone())
             .or_default() += n;
         if let Some(t) = route.trigger {
+            if let (Some(counts), Some(Hold::Modifier(_))) = (&mut r.shift, &t.hold) {
+                counts.outputs += n;
+            }
             *holds.entry(&t.id).or_insert(0u64) += n;
         }
     }
@@ -103,13 +152,16 @@ pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
         let Some(&n) = holds.get(&trigger.id) else {
             continue;
         };
-        let Some(Hold::Layer(layer)) = &trigger.hold else {
-            continue;
-        };
-        r.layers.insert(layer.clone(), n);
+        match &trigger.hold {
+            Some(Hold::Layer(layer)) => {
+                r.layers.insert(layer.clone(), n);
+                r.layer_holds += n;
+            }
+            Some(Hold::Modifier(_)) => r.shift.as_mut().expect("shift route enabled").holds += n,
+            None => unreachable!("validated route trigger"),
+        }
         *r.presses.entry(trigger.id.clone()).or_default() += n;
         let finger = &trigger.finger;
-        r.layer_holds += n;
         *r.finger_presses.entry(finger.clone()).or_default() += n;
     }
     r
@@ -133,8 +185,8 @@ mod tests {
         let w: Workload =
             serde_json::from_str(include_str!("../../../examples/workload.json")).unwrap();
         w.validate().unwrap();
-        let small = score(&fixture(MINI), &w);
-        let split = score(&fixture(TORN), &w);
+        let small = score(&fixture(MINI), &w, false);
+        let split = score(&fixture(TORN), &w, false);
         for r in [&small, &split] {
             assert_eq!(
                 (r.covered, r.outputs, r.covered_pairs, r.pairs),
@@ -159,15 +211,58 @@ mod tests {
                 .unwrap();
         w.validate().unwrap();
         let mut l = fixture(MINI);
-        let r = score(&l, &w);
+        let r = score(&l, &w, false);
         assert_eq!(
             (r.layer_holds, r.finger_presses["RT"], r.same_finger_moves),
             (2, 2, 0)
         );
         l.positions[0].finger = "RT".into();
-        assert_eq!(score(&l, &w).covered, 0);
+        assert_eq!(score(&l, &w, false).covered, 0);
         l.positions[1].tap = Some(";".into());
-        assert_eq!(score(&l, &w).layer_holds, 0);
-        assert_eq!(score(&l, &w).covered, 4);
+        assert_eq!(score(&l, &w, false).layer_holds, 0);
+        assert_eq!(score(&l, &w, false).covered, 4);
+    }
+
+    #[test]
+    fn shifted_runs_charge_the_opposite_hand_and_break_at_hand_changes() {
+        let w:Workload=serde_json::from_str(r#"{"version":1,"counts":{"A":1,"F":1,"J":1,"?":1},"pairs":[["A","F",1],["F","J",1],["J","?",1]]}"#).unwrap();
+        w.validate().unwrap();
+        let layout = fixture(TORN);
+        assert_eq!(score(&layout, &w, false).covered, 0);
+        let report = score(&layout, &w, true);
+        assert_eq!(
+            (report.covered, report.covered_pairs, report.layer_holds),
+            (4, 3, 0)
+        );
+        let counts = report.shift.unwrap();
+        assert_eq!((counts.outputs, counts.holds), (4, 2));
+        assert_eq!(report.presses["p16"], 2);
+        assert_eq!(report.presses["p19"], 2);
+        assert_eq!(report.finger_presses.values().sum::<u64>(), 6);
+    }
+
+    #[test]
+    fn no_self_chording_or_inferred_three_key_routes() {
+        let w: Workload = serde_json::from_str(
+            r#"{"version":1,"counts":{"A":1,"B":1,"(":1,"_":1,"?":1},"pairs":[]}"#,
+        )
+        .unwrap();
+        let mut mini = fixture(MINI);
+        let r = score(&mini, &w, true);
+        assert_eq!(r.covered, 0);
+        mini.positions[0].finger = "LP".into();
+        assert_eq!(score(&mini, &w, true).covered, 1);
+        let mut split = fixture(TORN);
+        split
+            .layers
+            .get_mut("SYM")
+            .unwrap()
+            .insert("p13".into(), "?".into());
+        let r = score(&split, &w, true);
+        assert_eq!(
+            (r.covered, r.layer_holds, r.shift.unwrap().holds),
+            (4, 2, 2)
+        );
+        assert_eq!(r.unsupported["_"], 1);
     }
 }
