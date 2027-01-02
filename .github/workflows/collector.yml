@@ -4,12 +4,14 @@ on:
     paths:
       - 'apps/collector/**'
       - 'scripts/check-collector'
+      - 'scripts/package-collector'
       - '.github/workflows/collector.yml'
   push:
     branches: [main]
     paths:
       - 'apps/collector/**'
       - 'scripts/check-collector'
+      - 'scripts/package-collector'
       - '.github/workflows/collector.yml'
   workflow_dispatch:
 permissions:

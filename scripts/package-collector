@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../apps/collector"
+swift build -c release -Xswiftc -warnings-as-errors
+bin="$(swift build -c release --show-bin-path)"
+stage="$(mktemp -d "$PWD/.build/package.XXXXXXXX")"
+app="$stage/Practice.app"
+mkdir -p "$app/Contents/MacOS"
+cp Packaging/Info.plist "$app/Contents/"
+cp -X "$bin/Practice" "$app/Contents/MacOS/"
+codesign --force --sign - --options runtime --entitlements Packaging/Practice.entitlements "$app"
+python3 Packaging/verify.py "$app"
+echo "$app"

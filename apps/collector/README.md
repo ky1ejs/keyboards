@@ -22,7 +22,11 @@ or reveal which firmware layer or hold-tap decision produced a character.
 
 ## Try it
 
-From this directory, with Xcode and Swift 6 installed, run `swift run Practice`.
+From the repository root, run `scripts/package-collector` with Xcode and Swift 6.
+Open the printed Practice.app path. Only this local ad-hoc signed bundle has the
+verified sandbox. Do not use `swift run` for practice. It runs an unsandboxed
+development executable. This prototype is not notarized or for distribution.
+
 Click **Start**, then type the highlighted character. The ␣ marker means Space.
 Use **Pause** or Escape to stop. Switching windows or leaving the prompt pauses
 the exercise. Returning requires **Resume**. Completing the prompt stops input.
@@ -36,3 +40,15 @@ Run `swift test` here for synthetic session tests. From the repository root,
 The workflow pins the scanner version and checksum. For a manual smoke test,
 check that typing before Start has no effect, switch apps mid-exercise, verify
 the count stays fixed until Resume, and confirm Delete disables export.
+
+## Sandbox checks
+
+The package script verifies the signature, bundle inventory and exact effective
+entitlements. Practice uses App Sandbox and user-selected read/write access for
+the save panel. That entitlement can also read selected files. There is no
+network entitlement. A separate test executable signed with the same policy
+must fail to create an unrelated file and connect to a local listener. The
+probe is never shipped. Tests also exercise the save and cancel paths with
+temporary URLs. Manually check the native panel with a synthetic session before
+distribution. Sandbox restrictions do not prevent every form of IPC or sharing
+an export. See the [threat model](../../docs/collector-privacy.md).

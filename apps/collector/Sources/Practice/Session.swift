@@ -40,6 +40,12 @@ struct Session {
         if complete { pause() }
     }
 
+    func save(to destination: URL?) throws -> Bool {
+        guard let destination, destination.isFileURL, let data = try export() else { return false }
+        try data.write(to: destination, options: .atomic)
+        return true
+    }
+
     func export() throws -> Data? {
         guard !running, !counts.isEmpty else { return nil }
         var rows: [[Any]] = []
