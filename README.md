@@ -68,3 +68,5 @@ cargo run --locked -- --html examples/workload.json examples/mini.json examples/
 The report runs offline without JavaScript, external fonts, analytics or a web server. Switch between base labels and press counts with the checkbox. Both boards use the same color scale. Expand the interpretation notes for the model assumptions.
 
 When using your own inputs, save reports privately. The file contains layout names, counts and any unsupported output tokens. Only firmware drawings belong on public Pages.
+
+Read the [collector threat model](docs/collector-privacy.md) before changing how practice data is handled.
