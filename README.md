@@ -54,6 +54,8 @@ Download the firmware artifact from a successful build. Connect one half over US
 
 Keep personal profiles outside the checkout and use synthetic data for public tests.
 
+[Build a workload from selected text files](tools/corpus.md) using the local corpus analyzer. Counts are the default. Adjacent pairs are optional and can disclose text. Without them the engine cannot estimate movement or shared holds from sequences.
+
 ## Offline analysis
 
 With rustup installed, run `scripts/check-engine` at the repository root. Cargo uses the pinned toolchain and lockfile. To compare an aggregate workload against multiple independent layouts, run

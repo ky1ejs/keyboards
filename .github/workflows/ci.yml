@@ -26,7 +26,7 @@ jobs:
               "firmware": "^(config/|firmware/|keymaps/)",
               "layouts": "^(config/|firmware/|keymaps/|keyboards/|tools/check_layouts[.]py$)",
               "draw": "^(config/|keymaps/|keyboards/|pages/|keymap_drawer[.]config[.]yaml$)",
-              "engine": "^(packages/engine/|examples/|scripts/check-engine$|Cargo[.](toml|lock)$|rust-toolchain[.]toml$)",
+              "engine": "^(packages/engine/|tools/(test_)?corpus[.]py$|examples/|scripts/check-engine$|Cargo[.](toml|lock)$|rust-toolchain[.]toml$)",
               "collector": "^(apps/collector/|scripts/(check|package)-collector$|docs/collector-privacy[.]md$)"
           };
           // Unmapped files run everything. Ordinary Markdown can skip builds.
@@ -99,6 +99,13 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check-engine
+      - run: pipx run --spec vulture==2.14 vulture tools/corpus.py --min-confidence 100
+      - name: Check synthetic corpus privacy and engine compatibility
+        run: |
+          python3 -m unittest discover -s tools -p test_corpus.py
+          printf 'ab);' > "$RUNNER_TEMP/sample.txt"
+          python3 tools/corpus.py --pairs --output "$RUNNER_TEMP/profile.json" "$RUNNER_TEMP/sample.txt"
+          cargo run --locked --quiet -- "$RUNNER_TEMP/profile.json" examples/mini.json
 
   collector:
     needs: checks
