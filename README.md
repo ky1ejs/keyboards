@@ -94,3 +94,7 @@ Read the [collector threat model](docs/collector-privacy.md) before changing how
 ### Model finger effort
 
 Use [configurable effort weights](docs/effort.md) to compare per-finger loads, thumb use, hand balance, reach and adjacent movement. Weights are preferences. Check coverage and sensitivity before choosing a layout.
+
+### Rank symbol changes
+
+[Search a constrained set of symbol swaps and copies](docs/optimizer.md) without modifying firmware. Verify each allowed position against the current keymap. For movement estimates, use a synthetic workload or a trusted local sample with pair counts.

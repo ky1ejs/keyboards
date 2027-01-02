@@ -3,6 +3,8 @@ use serde::Serialize;
 
 #[path = "effort.rs"]
 pub(crate) mod effort;
+#[path = "optimize.rs"]
+pub(crate) mod optimize;
 
 #[derive(Default, Serialize)]
 pub(super) struct Report {
