@@ -88,8 +88,8 @@ private struct PracticeView: View {
         panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         message = ""
         do {
-            guard panel.runModal() == .OK, let url = panel.url, let data = try session.export() else { return }
-            try data.write(to: url, options: .atomic)
+            let destination = panel.runModal() == .OK ? panel.url : nil
+            guard try session.save(to: destination) else { return }
             message = "Saved session counts."
         } catch {
             message = "Export failed. Check the destination and try again."

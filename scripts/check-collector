@@ -8,3 +8,6 @@ xcodebuild -quiet -scheme Practice -configuration Release -destination 'platform
     COMPILER_INDEX_STORE_ENABLE=YES build
 periphery scan --skip-build --strict --exclude-tests --disable-update-check \
     --index-store-path "$derived/Index.noindex/DataStore"
+
+../../scripts/package-collector
+python3 Packaging/probe.py

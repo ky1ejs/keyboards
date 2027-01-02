@@ -57,3 +57,19 @@ import Testing
     let pairs = try #require(json["pairs"] as? [[Any]])
     #expect(pairs.compactMap { $0.last as? Int }.reduce(0, +) == Session.prompt.count - 1)
 }
+
+@Test func explicitFileOrCancel() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let output = directory.appendingPathComponent("exercise.json")
+    var session = Session()
+    session.start()
+    session.receive("i")
+    #expect(try !session.save(to: output))
+    session.pause()
+    #expect(try !session.save(to: nil))
+    #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
+    #expect(try session.save(to: output))
+    #expect(try Data(contentsOf: output) == session.export())
+}
