@@ -15,7 +15,7 @@ struct Workload {
     pairs: Vec<(String, String, u32)>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Layout {
     version: u8,
@@ -24,7 +24,7 @@ struct Layout {
     layers: Map<String, Map<String, String>>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Position {
     id: String,
@@ -35,7 +35,7 @@ struct Position {
     hold: Option<Hold>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Hold {
     Layer(String),
@@ -151,7 +151,25 @@ fn load_weights(path: &str) -> Result<score::effort::Weights> {
 
 fn run() -> Result<()> {
     let all: Vec<_> = env::args().skip(1).collect();
-    let usage = "usage: keyboards [--html | --effort WEIGHTS] WORKLOAD LAYOUT...";
+    let usage = "usage: keyboards [--html | --effort WEIGHTS] WORKLOAD LAYOUT...
+       keyboards --rank CONSTRAINTS WEIGHTS WORKLOAD LAYOUT";
+    if all.first().is_some_and(|a| a == "--rank") {
+        let [_, constraints, weights, work, layout] = all.as_slice() else {
+            return Err(usage.into());
+        };
+        let constraints = read(constraints)?;
+        let weights = load_weights(weights)?;
+        let work: Workload = read(work)?;
+        work.validate()?;
+        let layout: Layout = read(layout)?;
+        layout.validate()?;
+        let ranking = score::optimize::rank(&layout, &work, &weights, &constraints)?;
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&ranking).map_err(|e| e.to_string())?
+        );
+        return Ok(());
+    }
     let (args, html, weights) = match all.first().map(String::as_str) {
         Some("--effort") if all.len() >= 4 => (&all[2..], false, Some(load_weights(&all[1])?)),
         Some("--html") => (&all[1..], true, None),

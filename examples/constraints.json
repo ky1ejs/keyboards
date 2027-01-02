@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "movable": [["SYM", "p16"], ["SYM", "p29"], ["SYM2", "p38"]],
+  "free": [["SYM", "p13"], ["SYM", "p25"]],
+  "locked": [["SYM", "p16"]]
+}
