@@ -1,6 +1,9 @@
 use super::{Hold, Layout, Map, Position, Workload};
 use serde::Serialize;
 
+#[path = "effort.rs"]
+pub(crate) mod effort;
+
 #[derive(Default, Serialize)]
 pub(super) struct Report {
     #[serde(skip)]
@@ -89,7 +92,9 @@ pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
         let (p, q) = (from.key, to.key);
         if p.finger == q.finger && p.id != q.id {
             r.same_finger_moves += n;
-            r.same_finger_travel_u += (p.x - q.x).hypot(p.y - q.y) * n as f64;
+            // Finite input coordinates can still overflow on subtraction.
+            let movement = (p.x - q.x).hypot(p.y - q.y) * n as f64;
+            r.same_finger_travel_u = (r.same_finger_travel_u + movement).min(f64::MAX);
         }
     }
     for trigger in &layout.positions {

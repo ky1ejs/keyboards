@@ -90,3 +90,7 @@ The report runs offline without JavaScript, external fonts, analytics or a web s
 When using your own inputs, save reports privately. The file contains layout names, counts and any unsupported output tokens. Only firmware drawings belong on public Pages.
 
 Read the [collector threat model](docs/collector-privacy.md) before changing how practice data is handled.
+
+### Model finger effort
+
+Use [configurable effort weights](docs/effort.md) to compare per-finger loads, thumb use, hand balance, reach and adjacent movement. Weights are preferences. Check coverage and sensitivity before choosing a layout.
