@@ -26,7 +26,7 @@ jobs:
               "firmware": "^(config/|firmware/|keymaps/)",
               "layouts": "^(config/|firmware/|keymaps/|keyboards/|tools/(check_layouts|(test_)?zmk_import)[.]py$)",
               "draw": "^(config/|keymaps/|keyboards/|pages/|keymap_drawer[.]config[.]yaml$)",
-              "engine": "^(packages/engine/|tools/(test_)?corpus[.]py$|examples/|scripts/check-engine$|Cargo[.](toml|lock)$|rust-toolchain[.]toml$)",
+              "engine": "^(packages/engine/|tools/(test_)?(corpus|calibrate)[.]py$|tools/calibrate[.]html$|examples/|scripts/check-engine$|Cargo[.](toml|lock)$|rust-toolchain[.]toml$)",
               "collector": "^(apps/collector/|scripts/(check|package)-collector$|docs/collector-privacy[.]md$)"
           };
           // Unmapped files run everything. Ordinary Markdown can skip builds.
@@ -105,7 +105,11 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check-engine
-      - run: pipx run --spec vulture==2.14 vulture tools/corpus.py --min-confidence 100
+      - run: pipx run --spec vulture==2.14 vulture tools/corpus.py tools/calibrate.py --min-confidence 100
+      - name: Check the offline calibration page
+        run: |
+          python3 -B tools/test_calibrate.py
+          python3 -B tools/calibrate.py examples/tornblue.json > "$RUNNER_TEMP/calibration.html"
       - name: Check synthetic corpus privacy and engine compatibility
         run: |
           python3 -m unittest discover -s tools -p test_corpus.py

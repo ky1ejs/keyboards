@@ -60,6 +60,10 @@ cargo run --locked -- examples/workload.json target/tornblue.json
 
 Download the firmware artifact from a successful build. Connect one half over USB, double-tap reset and copy its matching left or right UF2 to the bootloader drive. Repeat for the other half.
 
+## Personal calibration
+
+[Generate an offline comfort exercise](docs/calibration.md) from a layout. Rate positions, fingers and thumb use by choice. Export weights for the local scoring engine. Skip unused positions and store exports outside Git.
+
 ## Typing data
 
 Keep personal profiles outside the checkout and use synthetic data for public tests.
