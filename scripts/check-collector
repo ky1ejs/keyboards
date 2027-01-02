@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/../apps/collector"
+python3 Packaging/privacy.py
 swift test -Xswiftc -warnings-as-errors
 derived="$PWD/.build/DerivedData"
 xcodebuild -quiet -scheme Practice -configuration Release -destination 'platform=macOS,arch=arm64' \
