@@ -46,6 +46,16 @@ Use **`status`** from GitHub Actions as the single required check for [CI](.gith
 - Stacked PRs run everything because retargeting after a merge can preserve the original checks. Unknown paths, renames, very large PRs, manual runs and pushes to main also run everything.
 - For a new target, add a path pattern, a conditional job and its ID to `status.needs`. Keep the required check name unchanged. Pages deployment runs separately after successful validation on main.
 
+## Analyze the current TornBlue keymap
+
+From the repo root, generate an analysis file directly from the checked-out keymap and geometry. The importer reports omitted actions on stderr. Read [the supported subset](tools/zmk-import.md) before interpreting coverage.
+
+```sh
+mkdir -p target
+python3 tools/zmk_import.py > target/tornblue.json
+cargo run --locked -- examples/workload.json target/tornblue.json
+```
+
 ## Flash TornBlue
 
 Download the firmware artifact from a successful build. Connect one half over USB, double-tap reset and copy its matching left or right UF2 to the bootloader drive. Repeat for the other half.

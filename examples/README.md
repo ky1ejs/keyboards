@@ -8,7 +8,7 @@ A position has a stable board-local `id`, a center `x,y` in key pitches (`unit` 
 
 Each entry in `layers` maps position IDs to explicit tap tokens. Each named layer requires one dedicated hold route. The trigger cannot tap itself while held. An omitted binding supplies no modeled route. Tokens are case sensitive and spaces are significant.
 
-[tornblue.json](tornblue.json) is a snapshot from commit 0e7d59d. Its 44 IDs follow firmware order. Coordinates use the drawer's uniform key grid with a common origin offset. Finger assignments assume conventional columns. BASE taps, modifier names and layer holds are included. Only direct punctuation taps on SYM and SYM2 are mapped above BASE. Empty layers preserve other trigger names. The snapshot is independent of firmware and must be refreshed by hand after changes. This is not a ZMK interpreter. Timing, macros, combos, shifted output, transparency and encoder events are outside v1.
+[tornblue.json](tornblue.json) is a snapshot from commit 0e7d59d. Its 44 IDs follow firmware order. Coordinates use the drawer's uniform key grid with a common origin offset. Finger assignments assume conventional columns. BASE taps, modifier names and layer holds are included. Only direct punctuation taps on SYM and SYM2 are mapped above BASE. Empty layers preserve other trigger names. Keep this historical fixture stable for tests. [Import the current keymap](../tools/zmk-import.md) for live comparisons. This is not a ZMK interpreter. Timing, macros, combos, shifted output, transparency and encoder events are outside v1.
 
 [mini.json](mini.json) is a four-position synthetic board for hand calculations. Its symbols layer places a semicolon under the left index.
 
