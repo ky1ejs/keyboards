@@ -120,7 +120,7 @@ mod tests {
         let layout: Layout = serde_json::from_str(source).unwrap();
         let workload: Workload =
             serde_json::from_str(include_str!("../../../examples/workload.json")).unwrap();
-        let report = super::super::score(&layout, &workload);
+        let report = super::super::score(&layout, &workload, false);
         (layout, report)
     }
 
@@ -189,7 +189,7 @@ mod tests {
         layout.positions[1].x = -f64::MAX;
         let work: Workload =
             serde_json::from_str(include_str!("../../../examples/workload.json")).unwrap();
-        let report = super::super::score(&layout, &work);
+        let report = super::super::score(&layout, &work, false);
         assert_eq!(report.same_finger_travel_u, f64::MAX);
         let w = Weights {
             travel: 2.0,

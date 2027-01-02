@@ -10,3 +10,5 @@ cargo run --locked --quiet -- --effort examples/weights.json examples/workload.j
 python3 -c 'import json; result=json.load(open("target/effort.json"))["examples/mini.json"]; assert result["effort"]["total"] == 11 and result["report"]["covered"] == 5'
 cargo run --locked --quiet -- --rank examples/constraints.json examples/weights.json examples/workload.json examples/tornblue.json > target/rank.json
 python3 -c 'import json; assert len(json.load(open("target/rank.json"))["candidates"]) == 5'
+cargo run --locked --quiet -- --shift --rank examples/constraints.json examples/weights.json examples/shift.json examples/tornblue.json > target/shift-rank.json
+python3 -c 'import json; r=json.load(open("target/shift-rank.json")); assert r["baseline"]["shift"] == {"outputs":4,"holds":2} and r["covered"]==4'

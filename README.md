@@ -98,3 +98,22 @@ Use [configurable effort weights](docs/effort.md) to compare per-finger loads, t
 ### Rank symbol changes
 
 [Search a constrained set of symbol swaps and copies](docs/optimizer.md) without modifying firmware. Verify each allowed position against the current keymap. For movement estimates, use a synthetic workload or a trusted local sample with pair counts.
+
+### Optional US Shift model
+
+Place `--shift` first to model uppercase ASCII and US shifted punctuation in
+JSON, HTML, effort and ranking reports. For example, run
+`cargo run --locked -- --shift --html examples/shift.json examples/tornblue.json > target/shift.html`
+after creating `target/`. Without this option the original direct routes apply.
+
+Direct outputs on any layer take precedence. For missing characters the model
+pairs a base key with a Shift hold on another finger, preferring the opposite
+hand and breaking ties in position order. It assumes same-hand Shift is allowed.
+Adjacent characters sharing a Shift key cost one continuous hold. Counts-only
+profiles cannot show this sharing. Shift presses count toward key, finger and
+reach costs. The extra layer-hold weight applies only to layer changes.
+
+The model does not infer shortcuts, timing failures, Caps Word, international
+layouts or Shift plus another layer. For example, a layered minus does not
+imply an underscore. Check unsupported outputs and avoid comparing costs across
+modes when coverage differs.

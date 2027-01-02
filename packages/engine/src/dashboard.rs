@@ -116,6 +116,14 @@ pub(crate) fn render(boards: &[(&str, Layout, Report)]) -> String {
             }
             page.push_str("</div>");
         }
+        if let Some(counts) = &r.shift {
+            write!(
+                page,
+                "<p>US Shift model · {} shifted outputs · {} Shift holds</p>",
+                counts.outputs, counts.holds
+            )
+            .unwrap();
+        }
         write!(page,"<footer>Holds by layer &nbsp; {}<br>Adjacent pairs covered &nbsp; {}/{}<br>Unsupported outputs &nbsp; {}</footer></article>",list(&r.layers),r.covered_pairs,r.pairs,list(&r.unsupported)).unwrap();
     }
     page + "</main><details><summary>How to read these estimates</summary>Compare coverage first. Missing outputs can lower apparent costs. Each consecutive run on one layer adds one trigger press. Travel sums straight-line moves between distinct consecutive tap positions assigned to the same finger, in key pitches (u). It excludes trigger movement and returns to home. Key labels show base taps. Colors combine all layers. These estimates do not measure fatigue.</details></body></html>"
@@ -130,7 +138,7 @@ mod tests {
         let mut w: crate::Workload =
             serde_json::from_str(include_str!("../../../examples/workload.json")).unwrap();
         w.counts.insert("<img>".into(), 1);
-        let r = super::super::score(&l, &w);
+        let r = super::super::score(&l, &w, false);
         assert_eq!(r.presses["home"], 3);
         assert_eq!(r.presses["thumb"], 1);
         assert_eq!(r.layers["symbols"], 1);
