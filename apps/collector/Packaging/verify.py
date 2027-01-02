@@ -23,7 +23,10 @@ def verify(app):
     if info["CFBundleExecutable"] != "Practice":
         raise ValueError("unexpected executable")
     data = subprocess.check_output(["codesign", "-d", "--entitlements", "-", "--xml", app])
-    actual = plistlib.loads(data)
+    check_permissions(plistlib.loads(data))
+
+
+def check_permissions(actual):
     if actual.keys() != EXPECTED.keys() or any(v is not True for v in actual.values()):
         raise ValueError("unexpected sandbox permissions")
 
