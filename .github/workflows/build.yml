@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
   pull_request:
     paths-ignore:
+      - 'apps/collector/**'
+      - 'scripts/check-collector'
       - 'packages/**'
       - 'examples/**'
       - 'scripts/check-engine'

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../apps/collector"
+swift test -Xswiftc -warnings-as-errors
+derived="$PWD/.build/DerivedData"
+xcodebuild -quiet -scheme Practice -configuration Release -destination 'platform=macOS,arch=arm64' \
+    -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+    COMPILER_INDEX_STORE_ENABLE=YES build
+periphery scan --skip-build --strict --exclude-tests --disable-update-check \
+    --index-store-path "$derived/Index.noindex/DataStore"

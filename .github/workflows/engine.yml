@@ -4,6 +4,8 @@ on:
     branches: [main]
   pull_request:
     paths-ignore:
+      - 'apps/collector/**'
+      - 'scripts/check-collector'
       - '**/*.md'
       - 'pages/**'
       - 'firmware/**'
