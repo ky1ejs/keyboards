@@ -6,3 +6,5 @@ cargo test --locked --workspace
 cargo run --locked --quiet -- examples/workload.json examples/mini.json examples/tornblue.json
 cargo run --locked --quiet -- --html examples/workload.json examples/mini.json examples/tornblue.json > target/comparison.html
 grep -q '<strong>5/6</strong>Outputs covered' target/comparison.html
+cargo run --locked --quiet -- --effort examples/weights.json examples/workload.json examples/mini.json > target/effort.json
+python3 -c 'import json; result=json.load(open("target/effort.json"))["examples/mini.json"]; assert result["effort"]["total"] == 11 and result["report"]["covered"] == 5'

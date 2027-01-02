@@ -143,12 +143,23 @@ fn read<T: serde::de::DeserializeOwned>(file: &str) -> Result<T> {
     let data = fs::read(file).map_err(|e| format!("{file}: {e}"))?;
     serde_json::from_slice(&data).map_err(|e| format!("{file}: {e}"))
 }
+fn load_weights(path: &str) -> Result<score::effort::Weights> {
+    let weights: score::effort::Weights = read(path)?;
+    weights.validate()?;
+    Ok(weights)
+}
+
 fn run() -> Result<()> {
     let all: Vec<_> = env::args().skip(1).collect();
-    let html = all.first().is_some_and(|arg| arg == "--html");
-    let args = &all[usize::from(html)..];
+    let usage = "usage: keyboards [--html | --effort WEIGHTS] WORKLOAD LAYOUT...";
+    let (args, html, weights) = match all.first().map(String::as_str) {
+        Some("--effort") if all.len() >= 4 => (&all[2..], false, Some(load_weights(&all[1])?)),
+        Some("--html") => (&all[1..], true, None),
+        Some(flag) if flag.starts_with("--") => return Err(usage.into()),
+        _ => (&all[..], false, None),
+    };
     if args.len() < 2 {
-        return Err("usage: keyboards [--html] WORKLOAD LAYOUT...".into());
+        return Err(usage.into());
     }
     let work: Workload = read(&args[0])?;
     work.validate()?;
@@ -161,7 +172,16 @@ fn run() -> Result<()> {
         if html {
             boards.push((file.as_str(), layout, report));
         } else {
-            reports.insert(file, report);
+            let result = if let Some(prefs) = &weights {
+                let effort = score::effort::evaluate(&layout, &report, prefs);
+                if !effort.total.is_finite() || effort.total == f64::MAX {
+                    return Err("effort exceeds numeric range".into());
+                }
+                serde_json::json!({"report":report,"effort":effort})
+            } else {
+                serde_json::to_value(report).map_err(|e| e.to_string())?
+            };
+            reports.insert(file, result);
         }
     }
     if html {
