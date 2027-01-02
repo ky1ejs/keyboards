@@ -16,7 +16,7 @@ Edit the physical layout in keyboards/<board>/geometry.json, the ZMK keymap in k
 
 ## Building and flashing
 
-Firmware is built via GitHub Actions. Push to the repo and the workflow builds all boards listed in `firmware/zmk/build.yaml`, producing UF2 (or bin) artifacts per board.
+Firmware is built via GitHub Actions. Relevant PRs and pushes to main build all boards listed in `firmware/zmk/build.yaml`, producing UF2 (or bin) artifacts per board.
 
 The build uses the reusable workflow from `zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3`.
 
@@ -32,7 +32,7 @@ To flash: plug in the board via USB, enter bootloader mode (usually double-tap r
 
 Site URL: https://ky1ejs.github.io/keyboards/
 
-The `draw-and-deploy.yml` workflow draws previews on PRs and deploys on a main branch push that changes keymap files, physical layouts, or the visualization config. It:
+The `ci.yml` workflow draws previews on affected PRs. Its `status` job gates the `pages.yml` deployment on main. It:
 
 1. **Draws SVGs** via keymap-drawer's reusable workflow (`caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml`), discovering all `config/*.keymap` files and matching them to `config/<board>.json` physical layouts.
 2. **Builds HTML** by running `pages/build-site.sh`, which discovers the generated SVGs and substitutes them into `pages/template.html`.

@@ -36,7 +36,15 @@ ln -s "../firmware/zmk/$board.conf" "config/$board.conf"
 python3 tools/check_layouts.py
 ```
 
-The check counts explicit bindings in flat layers and verifies the links. It cannot expand macros or includes. CI builds the firmware and draws SVGs on pull requests. Pages publishes from main.
+The check counts explicit bindings in flat layers and verifies the links. It cannot expand macros or includes. CI builds affected targets on pull requests. Pages publishes from main.
+
+## Continuous integration
+
+Use **`status`** from GitHub Actions as the single required check for [CI](.github/workflows/ci.yml). Every PR runs path selection and the final check. A selected job must succeed. Only intentionally omitted jobs may skip.
+
+- Normal PRs use `ky1ejs/check-diff-paths-action` to select firmware, layout validation, keymap drawing and site generation, Rust analysis and macOS practice.
+- Stacked PRs run everything because retargeting after a merge can preserve the original checks. Unknown paths, renames, very large PRs, manual runs and pushes to main also run everything.
+- For a new target, add a path pattern, a conditional job and its ID to `status.needs`. Keep the required check name unchanged. Pages deployment runs separately after successful validation on main.
 
 ## Flash TornBlue
 
