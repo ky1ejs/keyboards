@@ -36,18 +36,16 @@ the build, package manifest, entitlements, workflow actions, scanner and tests.
 Check that Pages, diagnostic output and uploaded artifacts contain synthetic
 material only. Never attach a real workload as evidence.
 
-The collector workflow runs on changes to the app, its scripts and its workflow.
-Its path filter means the job alone is unsuitable as a required check for all PRs.
+The CI workflow selects the collector for changes to the app, its scripts and this policy. Workflow edits run all jobs. The aggregate `status` job reports on every PR.
 Before enabling a merge gate, have the repository owner:
 
 1. Choose an independent reviewer who can review the collector and its build
    chain. Require a PR, latest-push review and dismissal of stale approvals.
    Require explicit owner sign-off as well. Do not allow automated or admin
    bypass for changes to the review boundary.
-2. Configure an always-reported check from a trusted workflow that evaluates
-   changes to the app, scripts, workflows, ownership rules and privacy policy.
-   Require the collector result for sensitive changes. Block missing, skipped,
-   cancelled or failed checks on those changes. Review workflow edits against a
+2. Require the GitHub Actions `status` check. Verify that the collector is selected
+   for changes to the app, scripts, workflows, ownership rules and privacy policy.
+   The aggregate rejects missing, skipped, cancelled or failed selected jobs. Review workflow edits against a
    protected baseline before running untrusted build code. Keep PR tokens
    read-only, without secrets or upload permissions.
 3. Test a throwaway PR with a forbidden API and a second change to the check.

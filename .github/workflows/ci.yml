@@ -1,0 +1,169 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      plan: ${{ steps.select.outputs.plan }}
+    steps:
+      - name: Define target paths
+        id: filters
+        run: |
+          node <<'JS'
+          const patterns = {
+              "firmware": "^(config/|firmware/|keymaps/)",
+              "layouts": "^(config/|firmware/|keymaps/|keyboards/|tools/check_layouts[.]py$)",
+              "draw": "^(config/|keymaps/|keyboards/|pages/|keymap_drawer[.]config[.]yaml$)",
+              "engine": "^(packages/engine/|examples/|scripts/check-engine$|Cargo[.](toml|lock)$|rust-toolchain[.]toml$)",
+              "collector": "^(apps/collector/|scripts/(check|package)-collector$|docs/collector-privacy[.]md$)"
+          };
+          // Unmapped files run everything. Ordinary Markdown can skip builds.
+          patterns.unknown = '^(?!' + [...Object.values(patterns), '.*[.]md$'].join('|') + ')';
+          require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'patterns=' + JSON.stringify(patterns) + '\n');
+          JS
+      - name: Check diff paths
+        if: github.event_name == 'pull_request'
+        id: diff
+        uses: ky1ejs/check-diff-paths-action@2cfd4a2f672d71a5e1d34145a524d7189afb6acb # v0.3.0
+        with:
+          github-token: ${{ github.token }}
+          paths: ${{ steps.filters.outputs.patterns }}
+      # The action matches new names only. Cover the old path on renames too.
+      - name: Check for renamed files
+        id: rename
+        if: github.event_name == 'pull_request' && github.base_ref == 'main' && github.event.pull_request.changed_files < 3000
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -eo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" \
+            --jq 'any(.[]; .status == "renamed")' > "$RUNNER_TEMP/renames"
+          if grep -qx true "$RUNNER_TEMP/renames"; then
+            echo 'found=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'found=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Select jobs
+        id: select
+        env:
+          PATTERNS: ${{ steps.filters.outputs.patterns }}
+          DIFF: ${{ toJSON(steps.diff.outputs) }}
+          # GitHub can retain stacked PR results when retargeting to main.
+          FULL: ${{ github.event_name != 'pull_request' || github.base_ref != 'main' || github.event.pull_request.changed_files >= 3000 || steps.rename.outputs.found != 'false' }}
+        run: |
+          node <<'JS'
+          const diff = JSON.parse(process.env.DIFF || '{}') || {};
+          const jobs = Object.keys(JSON.parse(process.env.PATTERNS)).filter(key => key !== 'unknown');
+          const full = process.env.FULL === 'true' || diff.unknown !== 'false';
+          const plan = Object.fromEntries(jobs.map(job => [job, full || diff[job] !== 'false']));
+          console.log(plan);
+          require('fs').appendFileSync(process.env.GITHUB_OUTPUT, 'plan=' + JSON.stringify(plan) + '\n');
+          JS
+
+  firmware:
+    needs: checks
+    if: fromJSON(needs.checks.outputs.plan).firmware
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3
+    with:
+      build_matrix_path: firmware/zmk/build.yaml
+
+  layouts:
+    needs: checks
+    if: fromJSON(needs.checks.outputs.plan).layouts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: python3 tools/check_layouts.py
+
+  engine:
+    needs: checks
+    if: fromJSON(needs.checks.outputs.plan).engine
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: scripts/check-engine
+
+  collector:
+    needs: checks
+    if: fromJSON(needs.checks.outputs.plan).collector
+    uses: ./.github/workflows/collector.yml
+
+  draw:
+    needs: checks
+    if: fromJSON(needs.checks.outputs.plan).draw
+    uses: caksoylar/keymap-drawer/.github/workflows/draw-zmk.yml@main
+    with:
+      keymap_patterns: "config/*.keymap"
+      config_path: "keymap_drawer.config.yaml"
+      output_folder: "keymap-drawer"
+      json_path: "config"
+      west_config_path: ""
+      destination: "artifact"
+      artifact_name: "keymap-drawings"
+      fail_on_error: true
+
+  site:
+    needs: draw
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: keymap-drawings
+          path: site/keymap-drawer
+      - run: bash pages/build-site.sh site/keymap-drawer site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: site
+
+  status:
+    needs: [checks, firmware, layouts, engine, collector, draw, site]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verify every selected job succeeded
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node <<'JS'
+          const { checks, ...results } = JSON.parse(process.env.RESULTS);
+          if (checks.result !== 'success') throw Error('Path selection did not succeed');
+          const plan = JSON.parse(checks.outputs.plan);
+          plan.site = plan.draw;
+          for (const job of new Set([...Object.keys(plan), ...Object.keys(results)])) {
+            const actual = results[job]?.result;
+            const expected = plan[job] ? 'success' : 'skipped';
+            console.log(job, actual, '(expected ' + expected + ')');
+            if (typeof plan[job] !== 'boolean' || actual !== expected) process.exitCode = 1;
+          }
+          JS
+
+  deploy:
+    needs: status
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
