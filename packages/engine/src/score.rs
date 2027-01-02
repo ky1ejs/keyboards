@@ -3,6 +3,10 @@ use serde::Serialize;
 
 #[derive(Default, Serialize)]
 pub(super) struct Report {
+    #[serde(skip)]
+    pub(super) presses: Map<String, u64>,
+    #[serde(skip)]
+    pub(super) layers: Map<String, u64>,
     outputs: u64,
     covered: u64,
     unsupported: Map<String, u64>,
@@ -62,11 +66,12 @@ pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
             continue;
         };
         r.covered += n;
+        *r.presses.entry(route.key.id.clone()).or_default() += n;
         *r.finger_presses
             .entry(route.key.finger.clone())
             .or_default() += n;
         if let Some(t) = route.trigger {
-            *holds.entry(&t.finger).or_insert(0u64) += n;
+            *holds.entry(&t.id).or_insert(0u64) += n;
         }
     }
     for (a, b, n) in &work.pairs {
@@ -78,7 +83,7 @@ pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
         r.covered_pairs += n;
         if let (Some(t), Some(u)) = (from.trigger, to.trigger) {
             if t.id == u.id {
-                *holds.get_mut(&t.finger).expect("counted layer") -= n;
+                *holds.get_mut(&t.id).expect("counted layer") -= n;
             }
         }
         let (p, q) = (from.key, to.key);
@@ -87,12 +92,24 @@ pub(super) fn score(layout: &Layout, work: &Workload) -> Report {
             r.same_finger_travel_u += (p.x - q.x).hypot(p.y - q.y) * n as f64;
         }
     }
-    for (finger, n) in holds {
+    for trigger in &layout.positions {
+        let Some(&n) = holds.get(&trigger.id) else {
+            continue;
+        };
+        let Some(Hold::Layer(layer)) = &trigger.hold else {
+            continue;
+        };
+        r.layers.insert(layer.clone(), n);
+        *r.presses.entry(trigger.id.clone()).or_default() += n;
+        let finger = &trigger.finger;
         r.layer_holds += n;
         *r.finger_presses.entry(finger.clone()).or_default() += n;
     }
     r
 }
+
+#[path = "dashboard.rs"]
+pub(super) mod dashboard;
 
 #[cfg(test)]
 mod tests {

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Keyboard comparison</title>
+<style>
+*{box-sizing:border-box}
+body{background:#f2f5f2;color:#162f32;max-width:1400px;margin:auto;padding:3vw;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+small{font:600 12px ui-monospace,monospace;letter-spacing:.11em;color:#066d65}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.05em}
+h2{letter-spacing:-.035em;overflow-wrap:anywhere}
+p{color:#55676b;font-size:14px;margin:6px 0 22px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(430px,100%),1fr));gap:20px}
+article{background:white;border-radius:18px;padding:clamp(14px,2vw,28px);border:1px solid #d6e0dd;min-width:0}
+.board{height:clamp(145px,15vw,215px);display:grid;place-items:center;margin:15px 0}
+svg{width:100%;height:100%;min-height:0;fill:#edf0ef;text-anchor:middle;font-family:ui-monospace,monospace}
+text{fill:#193b3d}
+.h1{fill:#c0ede3}.h2{fill:#7cdbc9}.h3{fill:#42baa8}.h4{fill:#148071}.h5{fill:#075850}
+.h4 text,.h5 text{fill:white}
+.count,#counts:checked~main .key{display:none}
+#counts:checked~main .count{display:block}
+input{accent-color:#00675c}
+label{cursor:pointer}
+section{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px 0;border-block:1px solid #dae4e1;font-size:14px}
+strong{display:block;font-size:24px;letter-spacing:-.04em}
+h3{font-size:16px;margin:20px 0 8px}
+.row{display:grid;grid-template-columns:repeat(6,1fr);font-size:12px;text-align:center;gap:6px;align-items:center;margin-bottom:10px}
+meter{display:block;width:100%;height:15px}
+meter::-webkit-meter-optimum-value{background:#08796d}
+footer,details{font-size:14px;color:#435858;margin-top:18px;overflow-wrap:anywhere}
+summary{cursor:pointer;font-weight:600}
+</style>
+<body>
+<small>KEYBOARDS / OFFLINE ANALYSIS</small>
+<h1>Layout comparison</h1>
+<input type="checkbox" id="counts"><label for="counts"> Show press counts on keys</label>

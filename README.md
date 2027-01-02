@@ -40,7 +40,7 @@ Download the firmware artifact from a successful build. Connect one half over US
 
 ## Typing data
 
-The [collector](https://github.com/ky1ejs/keyboards/issues/15) and [dashboard](https://github.com/ky1ejs/keyboards/issues/16) are planned. This repository currently collects no typing data. Keep personal profiles outside the checkout and use synthetic data for public tests.
+Keep personal profiles outside the checkout and use synthetic data for public tests.
 
 ## Offline analysis
 
@@ -51,3 +51,16 @@ cargo run --locked -- examples/workload.json examples/mini.json examples/tornblu
 ```
 
 See [the v1 formats](examples/README.md). The examples contain synthetic counts and a partial snapshot of TornBlue. No typing is captured.
+
+### Local dashboard
+
+Generate a standalone comparison with synthetic data, then open the resulting file in a browser.
+
+```sh
+mkdir -p target
+cargo run --locked -- --html examples/workload.json examples/mini.json examples/tornblue.json > target/comparison.html
+```
+
+The report runs offline without JavaScript, external fonts, analytics or a web server. Switch between base labels and press counts with the checkbox. Both boards use the same color scale. Expand the interpretation notes for the model assumptions.
+
+When using your own inputs, save reports privately. The file contains layout names, counts and any unsupported output tokens. Only firmware drawings belong on public Pages.
