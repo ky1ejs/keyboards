@@ -24,7 +24,7 @@ jobs:
           node <<'JS'
           const patterns = {
               "firmware": "^(config/|firmware/|keymaps/)",
-              "layouts": "^(config/|firmware/|keymaps/|keyboards/|tools/(check_layouts|(test_)?zmk_import)[.]py$)",
+              "layouts": "^(config/|firmware/|keymaps/|keyboards/|examples/geometry[^/]*[.]json$|tools/(check_layouts|(test_)?(geometry|zmk_import))[.]py$)",
               "draw": "^(config/|keymaps/|keyboards/|pages/|keymap_drawer[.]config[.]yaml$)",
               "engine": "^(packages/engine/|tools/(test_)?corpus[.]py$|examples/|scripts/check-engine$|Cargo[.](toml|lock)$|rust-toolchain[.]toml$)",
               "collector": "^(apps/collector/|scripts/(check|package)-collector$|docs/collector-privacy[.]md$)"
@@ -89,7 +89,13 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 tools/check_layouts.py
-      - run: pipx run --spec vulture==2.14 vulture tools/zmk_import.py --min-confidence 100
+      - name: Simulate a physical variant
+        run: |
+          python3 -B tools/test_geometry.py
+          python3 tools/geometry.py examples/tornblue.json examples/geometry-tornblue.json > "$RUNNER_TEMP/variant.json"
+          python3 tools/geometry.py examples/tornblue.json examples/geometry-tornblue.json --reach > "$RUNNER_TEMP/reach.json"
+          cargo run --locked --quiet -- --effort "$RUNNER_TEMP/reach.json" examples/workload.json "$RUNNER_TEMP/variant.json"
+      - run: pipx run --spec vulture==2.14 vulture tools/zmk_import.py tools/geometry.py --min-confidence 100
       - name: Import the working keymap and validate it with the engine
         run: |
           python3 -m unittest discover -s tools -p test_zmk_import.py

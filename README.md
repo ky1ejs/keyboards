@@ -22,6 +22,10 @@ The [TornBlue](https://github.com/rtitmuss/tornblue) has 44 positions. The curre
 
 The files under `config/` for each board are relative symlinks. They give ZMK and keymap-drawer the flat directory they expect. Use a checkout with symlinks enabled. Edit the sources above.
 
+## Simulate a physical design
+
+[Compare column splay, offsets and thumb arcs](docs/geometry.md) on the same workload. The 36-position example preserves all current active bindings. The assumed home points are illustrative. Check clearances separately before making hardware.
+
 ## Add a ZMK board
 
 1. Put the physical position array in `keyboards/<board>/geometry.json` and any hardware files alongside it. Keep unused positions in firmware order.
